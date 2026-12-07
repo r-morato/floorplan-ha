@@ -107,6 +107,11 @@ legend { font-size: 12px; color: var(--muted); padding: 0 6px; }
 .modal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; width: min(440px, 100%); max-height: 88vh; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .modal header { display: flex; justify-content: space-between; gap: 12px; }
 .modal h3 { margin: 0; }
+.modal.confirm { width: min(340px, 100%); text-align: center; }
+.confirm-actions { display: flex; justify-content: center; gap: 12px; }
+.confirm-actions .pill { min-width: 96px; padding: 10px 18px; }
+.confirm-setting { display: flex; align-items: center; gap: 8px; font-size: 0.9em; }
+.confirm-setting select { flex: 1; }
 .icon-btn { border-radius: 50%; width: 32px; height: 32px; padding: 0; }
 .big-state { font-size: 34px; font-weight: 700; }
 .controls { display: flex; gap: 8px; flex-wrap: wrap; }

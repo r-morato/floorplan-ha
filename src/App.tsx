@@ -3,7 +3,8 @@ import type { PlanConfig, PlanItem } from './types';
 import { loadConfig, saveConfig, uid } from './api';
 import { hass, useHass } from './ha';
 import { runAction } from './actions';
-import { canToggle } from './icons';
+import { canToggle, friendlyName } from './icons';
+import { confirmQuestion, needsConfirm } from './confirm';
 import { Plan } from './components/Plan';
 import { Editor } from './components/Editor';
 import { MoreInfo } from './components/MoreInfo';
@@ -20,6 +21,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string>();
   const [moreInfo, setMoreInfo] = useState<string>();
   const [toastMsg, setToastMsg] = useState<string>();
+  const [pending, setPending] = useState<{ item: PlanItem; kind: 'tap' | 'hold'; question: string }>();
   const [save, setSave] = useState<Save>('idle');
   const loaded = useRef(false);
 
@@ -110,6 +112,22 @@ export default function App() {
 
   const ctx = { openMoreInfo: setMoreInfo, toast };
 
+  const onAction = (item: PlanItem, kind: 'tap' | 'hold') => {
+    const action = kind === 'tap' ? item.tap : item.hold;
+    const entity = entities[item.entity_id];
+    if (needsConfirm(action, item.entity_id, entity)) {
+      const name = item.name || friendlyName(entity, item.entity_id);
+      return setPending({ item, kind, question: confirmQuestion(action, item.entity_id, name, entity) });
+    }
+    runAction(action, item, ctx);
+  };
+
+  const confirmPending = () => {
+    if (!pending) return;
+    runAction(pending.kind === 'tap' ? pending.item.tap : pending.item.hold, pending.item, ctx);
+    setPending(undefined);
+  };
+
   return (
     <div className={`app ${editing ? 'editing' : ''}`}>
       {status === 'demo' && (
@@ -149,7 +167,7 @@ export default function App() {
               if (id) setTab('item');
             }}
             onMove={(id, x, y) => mutateItem(id, { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 })}
-            onAction={(item, kind) => runAction(kind === 'tap' ? item.tap : item.hold, item, ctx)}
+            onAction={onAction}
           />
         ))}
       </main>
@@ -173,6 +191,18 @@ export default function App() {
         />
       )}
       {moreInfo && <MoreInfo entityId={moreInfo} entity={entities[moreInfo]} onClose={() => setMoreInfo(undefined)} />}
+      {pending && (
+        <div className="modal-backdrop" onClick={() => setPending(undefined)} onKeyDown={(e) => e.key === 'Escape' && setPending(undefined)}>
+          <div className="modal confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-q" onClick={(e) => e.stopPropagation()}>
+            <h3 id="confirm-q">{pending.question}</h3>
+            <div className="confirm-actions">
+              {/* focus Cancel, so a stray Enter or a double tap can't confirm */}
+              <button className="pill" autoFocus onClick={() => setPending(undefined)}>Cancel</button>
+              <button className="pill on" onClick={confirmPending}>Yes</button>
+            </div>
+          </div>
+        </div>
+      )}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>
   );

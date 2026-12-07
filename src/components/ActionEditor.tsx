@@ -1,5 +1,6 @@
-import type { ActionConfig, ActionKind } from '../types';
+import type { ActionConfig, ActionKind, HassEntity } from '../types';
 import { canToggle } from '../icons';
+import { sensitiveByDefault } from '../confirm';
 
 const LABELS: Record<ActionKind, string> = {
   none: 'None',
@@ -9,7 +10,7 @@ const LABELS: Record<ActionKind, string> = {
   navigate: 'Navigate',
 };
 
-export function ActionEditor({ label, value, entityId, onChange }: { label: string; value: ActionConfig; entityId: string; onChange: (a: ActionConfig) => void }) {
+export function ActionEditor({ label, value, entityId, entity, onChange }: { label: string; value: ActionConfig; entityId: string; entity?: HassEntity; onChange: (a: ActionConfig) => void }) {
   const kinds = (Object.keys(LABELS) as ActionKind[]).filter((k) => k !== 'toggle' || canToggle(entityId));
   const set = (patch: Partial<ActionConfig>) => onChange({ ...value, ...patch });
   return (
@@ -35,6 +36,19 @@ export function ActionEditor({ label, value, entityId, onChange }: { label: stri
       )}
       {value.action === 'navigate' && (
         <input placeholder="/lovelace/cameras" value={value.path ?? ''} onChange={(e) => set({ path: e.target.value })} />
+      )}
+      {(value.action === 'toggle' || value.action === 'call-service') && (
+        <label className="confirm-setting">
+          Ask first
+          <select
+            value={value.confirm === undefined ? 'auto' : value.confirm ? 'always' : 'never'}
+            onChange={(e) => set({ confirm: e.target.value === 'auto' ? undefined : e.target.value === 'always' })}
+          >
+            <option value="auto">Automatic ({sensitiveByDefault(value, entityId, entity) ? 'asks' : "doesn't ask"} here)</option>
+            <option value="always">Always</option>
+            <option value="never">Never</option>
+          </select>
+        </label>
       )}
     </fieldset>
   );
