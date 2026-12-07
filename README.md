@@ -11,7 +11,8 @@ hard-coded, so anyone can run their own copy.
   place (arrow keys nudge, Delete removes), per-entity icon / display type / size /
   colour, and a tap + hold action picker.
 - **Actions**: toggle, more info, call service (with JSON data) and navigate to a
-  Home Assistant path.
+  Home Assistant path. Risky ones ask first: a tap that would unlock a door, open a
+  garage or gate, or disarm the alarm shows "Unlock Front door?" before it does anything.
 - **Storage**: one JSON file plus your uploaded images in a data volume.
 - **Demo mode**: without a Home Assistant connection it shows sample entities so you can
   try the editor first.
@@ -96,6 +97,11 @@ Notes for this option:
 5. Press **Done**. Changes autosave.
 6. **Backup:** in the Views tab, *Export backup* downloads one zip with your layout and all images; *Import backup…* replaces the current setup with a zip. Handy when you rebuild the container or move machines (or just copy the `data/` folder).
 
+**Ask first:** each toggle or call-service action has an *Ask first* setting. *Automatic*
+(the default) asks for locks, alarm panels, valves, sirens, and covers whose device class
+is garage, gate or door; lights, switches and blinds just run. Choose *Always* or *Never* to
+override it per action. The editor shows whether *Automatic* will ask for that entity.
+
 Tips: use *Text* for temperature or power sensors, *Glow* for lights, *Badge* for short
 status pills such as "Garage · closed". For a custom action pick *Call service*,
 e.g. `light.turn_on` with `{"brightness_pct": 40}`; the entity is added automatically.
@@ -108,10 +114,12 @@ npm run dev        # server on :8099, Vite on :5173 (open this one)
 npm run build && npm start
 ```
 
+`npm test` runs the server and UI-logic tests with Node's built-in runner (Node 22.18 or newer, which runs the TypeScript directly).
+
 Without `HA_URL`/`HA_TOKEN` the app runs in demo mode. Data is written to `./data`.
 
 Layout: `server/index.mjs` (API, uploads, WebSocket proxy), `server/guard.mjs` (cross-site and
-DNS rebinding checks, tested with `npm test`), `src/` (React UI),
+DNS rebinding checks), `src/` (React UI; `src/confirm.ts` decides which actions ask first),
 `floorplan-ha/` (add-on manifest), `Dockerfile`.
 
 ## Publishing the image (maintainers)
