@@ -8,6 +8,8 @@ export interface ActionConfig {
   data?: string;
   /** navigate: Home Assistant path, e.g. /lovelace/cameras */
   path?: string;
+  /** ask before running: true = always, false = never, unset = automatic (see confirm.ts) */
+  confirm?: boolean;
 }
 
 export type DisplayType = 'icon' | 'text' | 'glow' | 'badge';
